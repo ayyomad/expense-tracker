@@ -8,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from .models import (Category, Transaction)
 from django.db.models import Sum
 from django.db.models.functions import TruncMonth
-
+from .permissions import IsOwner
 from .serializers import (
     RegisterSerializer,
     UserSerializer,
@@ -191,3 +191,25 @@ class MonthlyReportView(APIView):
         )
 
         return Response(data)
+    
+class TransactionDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+
+    serializer_class = TransactionSerializer
+
+    permission_classes = [
+        IsAuthenticated,
+        IsOwner
+    ]
+
+    def get_queryset(self):
+
+        return (
+            Transaction.objects
+            .filter(owner=self.request.user)
+            .select_related(
+                "category",
+                "owner"
+            )
+        )

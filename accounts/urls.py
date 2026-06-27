@@ -9,7 +9,8 @@ from .views import (
     TransactionListCreateView,
     DashboardView,
     CategoryReportView,
-    MonthlyReportView
+    MonthlyReportView,
+    TransactionDetailView
 )
 from rest_framework_simplejwt.views import (TokenObtainPairView, TokenRefreshView)
 
@@ -30,7 +31,9 @@ urlpatterns = [
 
     path("reports/categories/", CategoryReportView.as_view(),),
 
-    path("reports/monthly/", MonthlyReportView.as_view(),)
+    path("reports/monthly/", MonthlyReportView.as_view(),),
+
+    path("transactions/<int:pk>/",TransactionDetailView.as_view(),),
 
 ]
 
