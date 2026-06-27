@@ -99,9 +99,14 @@ class TransactionListCreateView(
 
     def get_queryset(self):
 
-        return Transaction.objects.filter(
-            owner=self.request.user
-        )
+        return (
+            Transaction.objects
+            .filter(owner=self.request.user)
+            .select_related(
+            "category",
+            "owner"
+            )
+    )
 
     def perform_create(self, serializer):
 

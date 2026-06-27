@@ -78,6 +78,15 @@ class Category(models.Model):
         return self.name
     
 class Transaction(models.Model):
+    class Meta:
+
+        ordering = ["-date"]
+
+        indexes = [
+        models.Index(fields=["owner"]),
+        models.Index(fields=["date"]),
+        models.Index(fields=["category"]),
+    ]   
 
     owner = models.ForeignKey(
         User,
