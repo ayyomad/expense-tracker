@@ -7,18 +7,24 @@ from .views import (
     ProfileView,
     CategoryListCreateView,
     TransactionListCreateView,
+    DashboardView,
 )
+from rest_framework_simplejwt.views import (TokenObtainPairView, TokenRefreshView)
 
 urlpatterns = [
     path("register/",RegisterView.as_view(), name="register"),
 
     path("me/", CurrentUserView.as_view(), name="current-user"),
 
+    path("login/", TokenObtainPairView.as_view(), name="login"),
+
     path("profile/",ProfileView.as_view(), name="profile"),
 
     path("categories/",CategoryListCreateView.as_view(), name="categories"),
 
     path("transactions/", TransactionListCreateView.as_view(), name="transactions"),
+
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
 ]
 
 if settings.DEBUG:

@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from .models import Profile
-
+from django.db.models import Sum, Count
+from rest_framework.views import APIView
+from rest_framework.response import Response
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from .models import (Category, Transaction)
@@ -104,3 +106,39 @@ class TransactionListCreateView(
         serializer.save(
             owner=self.request.user
         )
+    
+class DashboardView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        income = Transaction.objects.filter(
+            owner=request.user,
+            category__type="income"
+        ).aggregate(
+            total=Sum("amount")
+        )
+
+        expense = Transaction.objects.filter(
+            owner=request.user,
+            category__type="expense"
+        ).aggregate(
+            total=Sum("amount")
+        )
+
+        transaction_count = Transaction.objects.filter(
+            owner=request.user
+        ).aggregate(
+            count=Count("id")
+        )
+
+        total_income = income["total"] or 0
+        total_expense = expense["total"] or 0
+
+        return Response({
+            "total_income": total_income,
+            "total_expense": total_expense,
+            "balance": total_income - total_expense,
+            "transaction_count": transaction_count["count"]
+        })
