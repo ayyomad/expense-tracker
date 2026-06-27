@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from .models import (Category, Transaction)
+from django.db.models import Sum
+from django.db.models.functions import TruncMonth
 
 from .serializers import (
     RegisterSerializer,
@@ -142,3 +144,45 @@ class DashboardView(APIView):
             "balance": total_income - total_expense,
             "transaction_count": transaction_count["count"]
         })
+    
+class CategoryReportView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        data = (
+            Transaction.objects
+            .filter(owner=request.user)
+            .values(
+                "category__name",
+                "category__type"
+            )
+            .annotate(
+                total_amount=Sum("amount")
+            )
+            .order_by("-total_amount")
+        )
+
+        return Response(data)
+
+class MonthlyReportView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        data = (
+            Transaction.objects
+            .filter(owner=request.user)
+            .annotate(
+                month=TruncMonth("date")
+            )
+            .values("month")
+            .annotate(
+                total_amount=Sum("amount")
+            )
+            .order_by("month")
+        )
+
+        return Response(data)

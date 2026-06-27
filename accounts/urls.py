@@ -8,6 +8,8 @@ from .views import (
     CategoryListCreateView,
     TransactionListCreateView,
     DashboardView,
+    CategoryReportView,
+    MonthlyReportView
 )
 from rest_framework_simplejwt.views import (TokenObtainPairView, TokenRefreshView)
 
@@ -25,6 +27,11 @@ urlpatterns = [
     path("transactions/", TransactionListCreateView.as_view(), name="transactions"),
 
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+
+    path("reports/categories/", CategoryReportView.as_view(),),
+
+    path("reports/monthly/", MonthlyReportView.as_view(),)
+
 ]
 
 if settings.DEBUG:
