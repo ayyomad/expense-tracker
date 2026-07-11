@@ -12,13 +12,9 @@ class InputForm(forms.ModelForm):
             raise ValidationError("Future dates are not allowed.")
 
         return value
+    category = forms.CharField(max_length=50)
+
+
     class Meta:
         model = Expense
-        fields = ['category', 'amount', 'date', 'description']
-    def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        if user:
-            self.fields["category"].queryset = Category.objects.filter(
-                user=user
-            )
+        fields = ['amount', 'date', 'description']

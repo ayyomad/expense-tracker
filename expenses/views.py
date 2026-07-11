@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from .forms import InputForm
 from django.contrib.auth.decorators import login_required
-from .models import Expense
+from .models import Expense, Category
 
 @login_required
 def create_expense(request):
@@ -11,11 +11,14 @@ def create_expense(request):
 
         if form.is_valid():
             expense = form.save(commit=False)
+            category_name = form.cleaned_data["category"].strip()
+            category,_= Category.objects.get_or_create(user=request.user, name=category_name)
+            expense.category = category
             expense.user = request.user
             expense.save()
-            return redirect('expense_list')
+            return redirect('list_expense')
     else:
-        form = InputForm(user=request.user)
+        form = InputForm()
     return render(request, 'create-expense.html',{"form":form})
 
 
@@ -29,13 +32,20 @@ def list_expense(request):
 def update_expense(request, pk):
     expense = get_object_or_404(Expense, pk=pk, user=request.user)
     if request.method == "POST":
-        form = InputForm(request.POST, instance = expense, user=request.user)
+        form = InputForm(request.POST, instance = expense)
 
         if form.is_valid(): 
-            form.save()
+            expense = form.save(commit=False)
+            category_name = form.cleaned_data["category"].strip()
+            category,_ = Category.objects.get_or_create(user=request.user, name=category_name)
+            expense.category = category
+            expense.user = request.user
+            expense.save()
+
+            # form.save()
             return redirect("expense_list")
     else:
-        form = InputForm(instance=expense, user=request.user)
+        form = InputForm(instance=expense)
     return render(request, "update-list.html",{"form":form})
 
 @login_required

@@ -1,4 +1,30 @@
-<form method="post">
-    {% csrf_token %}
-    {{ form }}
-</form>
+<h1>Expenses</h1>
+
+<a href="{% url 'create_expense' %}">Add Expense</a>
+
+<table border="1">
+  <tr>
+    <th>Category</th>
+    <th>Amount</th>
+    <th>Date</th>
+    <th>Description</th>
+    <th>Actions</th>
+  </tr>
+
+  {% for expense in expenses %}
+  <tr>
+    <td>{{ expense.category.name }}</td>
+    <td>{{ expense.amount }}</td>
+    <td>{{ expense.date }}</td>
+    <td>{{ expense.description }}</td>
+    <td>
+      <a href="{% url 'update_expense' expense.pk %}">Edit</a>
+      <a href="{% url 'delete_expense' expense.pk %}">Delete</a>
+    </td>
+  </tr>
+  {% empty %}
+  <tr>
+    <td colspan="5">No expenses found.</td>
+  </tr>
+  {% endfor %}
+</table>
