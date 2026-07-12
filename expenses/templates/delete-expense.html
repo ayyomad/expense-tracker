@@ -3,7 +3,7 @@
 <p>Are you sure you want to delete "{{ expense }}"?</p>
 
 <form method="POST">
-    {% csrf_token %}
-    <button type="submit">Delete</button>
-    <a href="{% url 'expense_list' %}">Cancel</a>
+  {% csrf_token %}
+  <button type="submit">Delete</button>
+  <a href="{% url 'list_expense' %}">Cancel</a>
 </form>

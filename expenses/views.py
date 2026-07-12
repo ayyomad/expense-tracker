@@ -7,7 +7,7 @@ from .models import Expense, Category
 def create_expense(request):
 
     if request.method == 'POST':
-        form = InputForm(request.POST, user=request.user)
+        form = InputForm(request.POST)
 
         if form.is_valid():
             expense = form.save(commit=False)
@@ -43,7 +43,7 @@ def update_expense(request, pk):
             expense.save()
 
             # form.save()
-            return redirect("expense_list")
+            return redirect("list_expense")
     else:
         form = InputForm(instance=expense)
     return render(request, "update-list.html",{"form":form})
@@ -53,7 +53,7 @@ def delete_expense(request, pk):
     expense = get_object_or_404(Expense, pk=pk, user=request.user)
     if request.method == "POST":
         expense.delete()
-        return redirect("expense_list")
+        return redirect("list_expense")
     return render(request, "delete-expense.html", {"expense": expense})
 
             
