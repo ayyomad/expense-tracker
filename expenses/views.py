@@ -3,6 +3,10 @@ from .forms import InputForm
 from django.contrib.auth.decorators import login_required
 from .models import Expense, Category
 
+from django.contrib.auth import login
+from .forms import SignupForm
+
+
 @login_required
 def create_expense(request):
 
@@ -36,7 +40,7 @@ def update_expense(request, pk):
 
         if form.is_valid(): 
             expense = form.save(commit=False)
-            category_name = form.cleaned_data["category"].strip()
+            category_name = form.cleaned_data["category"].strip().lower()
             category,_ = Category.objects.get_or_create(user=request.user, name=category_name)
             expense.category = category
             expense.user = request.user
@@ -56,8 +60,15 @@ def delete_expense(request, pk):
         return redirect("list_expense")
     return render(request, "delete-expense.html", {"expense": expense})
 
-            
-
-
     
+def signup(request):
+    if request.method == "POST":
+        form = SignupForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect("list_expense")
+    else:
+        form = SignupForm()
+    return render(request, "signup.html", {"form": form})
 
