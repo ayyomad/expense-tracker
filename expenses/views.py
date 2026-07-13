@@ -15,7 +15,7 @@ def create_expense(request):
 
         if form.is_valid():
             expense = form.save(commit=False)
-            category_name = form.cleaned_data["category"].strip()
+            category_name = form.cleaned_data["category"].strip().lower()
             category,_= Category.objects.get_or_create(user=request.user, name=category_name)
             expense.category = category
             expense.user = request.user
