@@ -2,21 +2,9 @@ from django.shortcuts import render, redirect
 from .models import Expense
 from .serializers import ExpenseSerializer
 from rest_framework.permissions import IsAuthenticated
-from django.contrib.auth import login
-from .forms import SignupForm
 from rest_framework import generics
-
-
-def signup(request):
-    if request.method == "POST":
-        form = SignupForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect("list_expense")
-    else:
-        form = SignupForm()
-    return render(request, "signup.html", {"form": form})
+from rest_framework.permissions import AllowAny
+from .serializers import RegisterSerializer
 
 class ExpenseListCreateView(generics.ListCreateAPIView):
     serializer_class = ExpenseSerializer
@@ -34,6 +22,9 @@ class ExpenseDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return Expense.objects.filter(user=self.request.user)
     
-    
+class RegisterView(generics.CreateAPIView):
+    serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]
 
-        
+  
+
