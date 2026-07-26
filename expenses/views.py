@@ -10,6 +10,13 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from .filters import ExpenseFilter
 from rest_framework.exceptions import ValidationError
 
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Sum, F
+
+
+
+
 class ExpenseListCreateView(generics.ListCreateAPIView):
     serializer_class = ExpenseSerializer
     permission_classes = [IsAuthenticated]
@@ -51,3 +58,95 @@ class RegisterView(generics.CreateAPIView):
 
   
 
+
+class MonthlyReportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        month = request.query_params.get("month")
+        year = request.query_params.get("year")
+        category = request.query_params.get("category")
+
+        if not month or not year:
+            return Response({"error": "month and year are required"}, status=400)
+
+        try: 
+            month = int(month)
+            year = int(year)
+        except ValueError: return Response({"error":"month and year must be integers"},status=400)
+
+
+        expenses = Expense.objects.filter(user=request.user, date__month=month, date__year=year,)
+        if category:
+            try:
+                category = int(category)
+            except ValueError:
+                return Response(
+                    {"error": "category must be an integer"},status=400,)
+
+            expenses = expenses.filter(category=category)
+
+        total = expenses.aggregate(total=Sum("amount"))
+
+        response = {"month":month,
+        "year":year,
+        "total_expense":total["total"] or 0,
+        }
+
+        if not category:
+            category_breakdown = (expenses.values(category_name=F("category__name")).annotate(total=Sum("amount")).order_by("category"))
+
+            response["category_breakdown"] = category_breakdown
+        else:
+            response["category"] = category
+
+        return Response(response)                
+
+
+class YearlyReportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        year = request.query_params.get("year")
+        category = request.query_params.get("category")
+
+        if not year:
+            return Response({"error":"year is a required field"}, status=400)
+        try:
+            year=int(year)
+        except ValueError:
+            return Response(
+                {"error": "year must be integer"},
+                status=400,
+            )
+
+        expenses = Expense.objects.filter(user=request.user, date__year=year)
+        if category:
+            try:
+                category = int(category)
+            except ValueError:
+                return Response(
+                    {"error": "category must be an integer"},
+                    status=400,
+                    )
+
+            expenses = expenses.filter(category=category)
+
+        total = expenses.aggregate(total=Sum("amount"))
+
+        response = {
+            "year":year,
+            "total_expense": total["total"] or 0,
+        }
+
+        if not category:
+            category_breakdown = (
+                expenses.values(category_name=F("category__name"))
+                .annotate(total=Sum("amount"))
+                .order_by("category")
+            )
+            response["category_breakdown"] = category_breakdown
+        else:
+            response["category"] = category
+
+        return Response(response)

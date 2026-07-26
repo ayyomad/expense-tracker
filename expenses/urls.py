@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import ExpenseDetailView, ExpenseListCreateView, RegisterView
+from .views import ExpenseDetailView, ExpenseListCreateView, RegisterView, MonthlyReportView, YearlyReportView
 from .import views
 from django.contrib.auth import views as auth_views
 from rest_framework_simplejwt.views import (
@@ -17,4 +17,6 @@ urlpatterns = [
     path("expenses/<int:pk>/", ExpenseDetailView.as_view(), name="expense_detail"),
     path("api/login/", TokenObtainPairView.as_view(), name="login"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("reports/monthly/", MonthlyReportView.as_view(), name="monthly-report"),
+    path("reports/yearly/", YearlyReportView.as_view(), name="yearly-report"),
 ]
