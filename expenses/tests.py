@@ -1,3 +1,49 @@
-from django.test import TestCase
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase, APIClient
 
-# Create your tests here.
+from expenses.models import Expense, Category
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
+
+User = get_user_model()
+
+class ExpenseListCreateViewTests(APITestCase):
+
+    def setUp(self):
+        self.user1 = User.objects.create_user(username="alice", password="testpass123")
+        self.user2 = User.objects.create_user(username="bob", password="testpass123")
+
+        self.category1 = Category.objects.create(user=self.user, name="food")
+        self.expense_a = Expense.objects.create(user=self.user, category=self.category1,amount=100,date="2026-07-01", description="lunch")
+
+    def test_authenticated_user_can_list_own_expenses(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/expenses/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["description"], "lunch")
+        
+
+    def test_user_cannot_see_other_users_expenses(self):
+        ...
+
+    def test_create_expense_assigns_logged_in_user(self):
+        ...
+
+    def test_create_expense_with_new_category_creates_category(self):
+        ...
+
+    def test_create_expense_negative_amount_rejected(self):
+        ...
+
+    def test_unauthenticated_get_returns_401(self):
+        ...
+
+    def test_unauthenticated_post_returns_401(self):
+        ...
+
+    def test_month_without_year_returns_400(self):
+        ...
+
