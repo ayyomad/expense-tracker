@@ -1,6 +1,7 @@
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase, APIClient
+import json
 
 from expenses.models import Expense, Category
 from django.contrib.auth import get_user_model
@@ -14,8 +15,8 @@ class ExpenseListCreateViewTests(APITestCase):
         self.user1 = User.objects.create_user(username="alice", password="testpass123")
         self.user2 = User.objects.create_user(username="bob", password="testpass123")
 
-        self.category1 = Category.objects.create(user=self.user, name="food")
-        self.expense_a = Expense.objects.create(user=self.user, category=self.category1,amount=100,date="2026-07-01", description="lunch")
+        self.category1 = Category.objects.create(user=self.user1, name="food")
+        self.expense_a = Expense.objects.create(user=self.user1, category=self.category1,amount=100,date="2026-07-01", description="lunch")
 
     def test_authenticated_user_can_list_own_expenses(self):
         self.client.force_authenticate(user=self.user1)
@@ -27,23 +28,38 @@ class ExpenseListCreateViewTests(APITestCase):
         
 
     def test_user_cannot_see_other_users_expenses(self):
-        ...
+        self.client.force_authenticate(user=self.user2)
+        response = self.client.get("/expenses/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 0)
 
     def test_create_expense_assigns_logged_in_user(self):
-        ...
+        self.client.force_authenticate(user=self.user1)
+
+        payload = { "category_name": "food", "amount": 300, "date": "2026-08-05", "description": "fruits", }
+
+        response = self.client.post("/expenses/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Expense.objects.get(id=response.data["id"]).user,self.user1)
 
     def test_create_expense_with_new_category_creates_category(self):
-        ...
-
-    def test_create_expense_negative_amount_rejected(self):
-        ...
+        self.client.force_authenticate(user=self.user1)
+        payload = { "category_name": "transport", "amount": 199, "date": "2026-08-05", "description": "bus fare", }
+        response = self.client.post("/expenses/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Category.objects.filter(user=self.user1, name="transport").exists())
 
     def test_unauthenticated_get_returns_401(self):
-        ...
+        response = self.client.get("/expenses/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_unauthenticated_post_returns_401(self):
-        ...
+    # def test_unauthenticated_post_returns_401(self):
+    #     ...
 
-    def test_month_without_year_returns_400(self):
-        ...
+    # def test_month_without_year_returns_400(self):
+    #     ...
+    # def test_create_expense_negative_amount_rejected(self):
+    #      ...
+    
 
