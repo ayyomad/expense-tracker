@@ -1,8 +1,6 @@
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase, APIClient
-import json
-
+from rest_framework.test import APITestCase
 from expenses.models import Expense, Category
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import User
@@ -70,4 +68,39 @@ class ExpenseListCreateViewTests(APITestCase):
         response = self.client.post("/expenses/", payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+
+class ExpenseDetailViewTests(APITestCase):
+    def setUp(self):
+        self.user1 = User.objects.create_user(username="alice", password="testpass123")
+        self.user2 = User.objects.create    _user(username="bob", password="testpass123")
+        
+        self.category1 = Category.objects.create(user=self.user1, name="food")
+        self.expense_a = Expense.objects.create(user=self.user1, category=self.category1,amount=100,date="2026-07-01", description="lunch")
+        
+
+    def test_user_cannot_access_other_users_expense(self):
+        self.client.force_authenticate(user=self.user2)
+        response = self.client.get(f"/expenses/{self.expense_a.id}/")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_user_cannot_update_other_users_expense(self):
+        self.client.force_authenticate(user=self.user2)
+        payload = { "category_name": "food", "amount": 999, "date": "2026-08-05", "description": "hacked", }
+        response = self.client.put(f"/expenses/{self.expense_a.id}/", payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+        self.expense_a.refresh_from_db()
+        self.assertEqual(self.expense_a.amount, 100)
+        self.assertEqual(self.expense_a.description, "lunch")
+
+    def test_user_cannot_delete_other_users_expense(self):
+        self.client.force_authenticate(user=self.user2)
+        response = self.client.delete(f"/expenses/{self.expense_a.id}/")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Expense.objects.filter(id=self.expense_a.id).exists())
+
+
+        
 
