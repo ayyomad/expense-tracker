@@ -54,12 +54,20 @@ class ExpenseListCreateViewTests(APITestCase):
         response = self.client.get("/expenses/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # def test_unauthenticated_post_returns_401(self):
-    #     ...
+    def test_unauthenticated_post_returns_401(self):
+        payload = { "category_name": "food", "amount": 199, "date": "2026-08-05", "description": "lunch", }
+        response = self.client.post("/expenses/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # def test_month_without_year_returns_400(self):
-    #     ...
-    # def test_create_expense_negative_amount_rejected(self):
-    #      ...
-    
+    def test_month_without_year_returns_400(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/expenses/?month=7")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_create_expense_negative_amount_rejected(self):
+        self.client.force_authenticate(user=self.user1)
+        payload = { "category_name": "food", "amount": -50, "date": "2026-08-05", "description": "breakfast", }
+        response = self.client.post("/expenses/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
 
