@@ -102,5 +102,53 @@ class ExpenseDetailViewTests(APITestCase):
         self.assertTrue(Expense.objects.filter(id=self.expense_a.id).exists())
 
 
-        
+class ReportViewTests(APITestCase):
+    def setUp(self):
+        self.user1= User.objects.create_user(username="alice", password="testpass123")
+        self.category1 = Category.objects.create(user=self.user1, name="food")
+        self.expense1 = Expense.objects.create(user=self.user1, category=self.category1,amount=100,date="2026-07-21", description="hotel")
+        self.expense2 = Expense.objects.create(user=self.user1, category=self.category1,amount=500,date="2026-07-23", description="lunch")
+        self.expense3 = Expense.objects.create(user=self.user1, category=self.category1,amount=400,date="2026-08-23", description="breakfast")
 
+    def test_monthly_report_returns_correct_total(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/reports/monthly/?month=7&year=2026")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["total_expense"], 600)
+        self.assertEqual(response.data["month"], 7)
+        self.assertEqual(response.data["year"], 2026)
+
+
+    def test_monthly_report_missing_year_returns_400(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/reports/monthly/?month=7")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_yearly_report_returns_correct_total(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/reports/yearly/?year=2026")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["total_expense"], 1000)
+
+    def test_yearly_report_missing_year_returns_400(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/reports/yearly/")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ExpenseUpdateCategoryTests(APITestCase):
+    def setUp(self):
+        self.user1 = User.objects.create_user(username="alice", password="testpass123")
+        self.category1 = Category.objects.create(user=self.user1, name="food")
+        self.expense_a = Expense.objects.create(
+            user=self.user1, category=self.category1,
+            amount=100, date="2026-07-01", description="lunch"
+        )
+
+    def test_rightful_owner_can_update_category(self):
+        self.client.force_authenticate(user=self.user1)
+        payload = {"category_name": "transport", "amount": 100, "date": "2026-07-01", "description": "lunch"}
+        response = self.client.put(f"/expenses/{self.expense_a.id}/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.expense_a.refresh_from_db()
+        self.assertEqual(self.expense_a.category.name, "transport")
