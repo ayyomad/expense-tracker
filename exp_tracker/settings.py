@@ -126,3 +126,9 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
     
 }
+
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='',
+    cast=lambda v: [s.strip() for s in v.split(',')] if v else []
+)
